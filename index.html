@@ -1,0 +1,72 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>lamart · 10+0</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:24px 12px;max-width:960px;background:#f3f4ee;color:#173c36;font:16px system-ui}header,section{padding:20px;border-radius:16px;background:white;margin-bottom:14px;break-inside:avoid}header{background:#103a35;color:white}h1,h2{margin:0 0 10px}h1{font-size:34px}h2{font-size:19px}small,a{color:#217462}header b{color:#b7e598;float:right}progress{width:100%;accent-color:#9ed586;margin-top:12px}table{border-collapse:collapse;width:100%;text-align:center}td,th{padding:8px 2px;border-top:1px solid #e5ece7}th{font-size:12px;color:#58736c}td:nth-child(2){text-align:left}td:last-child{font-weight:bold;color:#16775e}main{display:grid;grid-template-columns:1fr 1fr;gap:14px}main section{margin:0}.game{display:grid;grid-template-columns:1fr 76px 1fr;gap:6px;align-items:center;padding:9px 0;border-top:1px solid #edf0eb;font-size:14px;overflow-wrap:anywhere}.game span:last-child{text-align:right}select,button{font:inherit;border:1px solid #bdd5ca;border-radius:8px;padding:6px;background:#f3f9f4;color:inherit;cursor:pointer;text-align:center}select:disabled{opacity:1;background:#cef0d5;color:#104835}p{line-height:1.55}@media(max-width:850px){main{grid-template-columns:1fr}section{padding:12px}}@media(max-width:450px){body,.game{font-size:12px}.game{grid-template-columns:1fr 62px 1fr}}@media print{body{padding:0;font-size:12px}main{grid-template-columns:1fr 1fr}.game{font-size:11px}section,header{padding:8px}button{display:none}}
+.player{display:block;font-weight:600;overflow-wrap:anywhere}.player small{display:block;font-weight:400;font-size:.9em;margin-top:2px}td:nth-child(2){width:43%}tr.gold{background:#fff1bd}tr.silver{background:#e4edf4}tr.gold td:first-child,tr.silver td:first-child{font-weight:bold}#finals{border-left:5px solid #cb982c}#finals p{margin:5px 0}</style>
+<header><b>РАПИД · 10+0</b><h1>♞ lamart</h1>6 игроков · 5 туров · по 5 партий<progress max="15" id="bar"></progress><div id="count"></div></header>
+<section><h2>Турнирная таблица</h2><table><thead><tr><th>№<th>Игрок<th>И<th>В<th>Н<th>П<th>Очки</thead><tbody id="rows"></tbody></table></section>
+<section id="finals"><h2>Очный финал · 27 декабря</h2><p>В финале сыграют участники, занявшие 1-е и 2-е места по итогам пяти туров.</p><p id="qualification"></p></section>
+<section><h2>Как определяются места</h2>
+<ol><li>Сначала сравниваем очки за все пять туров. Победа даёт 1 очко, ничья — 0,5, поражение — 0.</li>
+<li>При равенстве у двоих учитываем результат личной встречи. Если игроков трое или больше, считаем очки в партиях между ними.</li>
+<li>Если равенство сохраняется, выше тот, у кого больше побед за весь круговой этап.</li>
+<li>Если после пяти туров по этим показателям не удаётся определить двух финалистов, претенденты на оставшиеся места в финале играют тай-брейк <b>3+2</b>. В остальных случаях место остаётся общим.</li></ol></section><p>Цвета определяются случайно при вызове на Lichess. До игры порядок имён не указывает цвет. В сыгранных партиях слева — белые, справа — чёрные. Нажмите на счёт, чтобы открыть запись партии.</p>
+<main id="rounds"></main>
+<button onclick="window.print()">Печать / PDF</button>
+<script>
+const nicks=['','ronijke','D-Jet','domoved','Gdemama','Ilya_Bat9','umasumemimimimi'], games='16 25 34 26 13 45 36 24 15 46 35 12 56 14 23'.split(' ');
+const fullNames=['','Аверьянов Роман','','Суслов Дмитрий','Имавов Роберт','Насыров Илья','Ведерников Игнат'];
+const names=nicks.map((nick,i)=>fullNames[i]?'<strong class="player">'+fullNames[i]+'<small>'+nick+'</small></strong>':nick);
+const scores=[3], links=['xpK2Tpsw'];
+for(let t=0;t<5;t++){
+let html='<section><h2>Тур '+(t+1)+'</h2>';
+for(let i=t*3;i<t*3+3;i++){
+let [a,b]=games[i];
+const result=['vs','1–0','½–½','0–1'][scores[i]||0];
+const score=links[i]?'<a target="_blank" rel="noopener" href="https://lichess.org/game/'+links[i]+'">'+result+'</a>':result;
+html+='<div class="game"><span>'+names[a]+'</span><b style="text-align:center">'+score+'</b><span>'+names[b]+'</span></div>'
+}
+rounds.innerHTML+=html+'</section>'
+}
+
+function draw(){
+const profiles=nicks.map((nick,i)=>{
+const link='<a href="https://lichess.org/@/'+encodeURIComponent(nick)+'" target="_blank" rel="noopener noreferrer">'+nick+'</a>';
+return fullNames[i]?'<strong class="player">'+fullNames[i]+'<small>'+link+'</small></strong>':link;
+});
+let stats=profiles.map(n=>[n,0,0,0,0,0]),done=0;
+games.forEach(([a,b],i)=>{let r=scores[i];if(!r)return;done++;stats[a][1]++;stats[b][1]++;stats[a][r+1]++;stats[b][5-r]++;stats[a][5]+=(3-r)/2;stats[b][5]+=(r-1)/2});
+bar.value=done;count.textContent='Сыграно '+done+' из 15';
+const sorted=stats.slice(1).map((s,k)=>({id:k+1,s,mutual:0}));
+for(const p of sorted){
+  games.forEach(([a,b],i)=>{
+    if(!scores[i]||stats[a][5]!==stats[b][5])return;
+    if(+a===p.id)p.mutual+=(3-scores[i])/2;
+    if(+b===p.id)p.mutual+=(scores[i]-1)/2;
+  });
+}
+const compare=(a,b)=>b.s[5]-a.s[5]||b.mutual-a.mutual||b.s[2]-a.s[2];
+sorted.sort(compare);
+let rank=0;
+rows.innerHTML=sorted.map((p,i)=>{
+if(!i||compare(p,sorted[i-1]))rank=i+1;
+const cls=i===0?'gold':i===1?'silver':'';
+return '<tr class="'+cls+'"><td>'+rank+'<td>'+p.s.slice(0,5).join('<td>')+'<td>'+String(p.s[5]).replace('.',',')+'</tr>';
+}).join('');
+const tied=sorted.filter(p=>!compare(p,sorted[1]));
+const label=p=>fullNames[p.id]||nicks[p.id];
+const cutoff=!compare(sorted[1],sorted[2]);
+document.getElementById('qualification').textContent=done<15?
+'Положение после '+done+' из 15 партий. Подсветка двух верхних строк предварительная.'+(cutoff?' На границе выхода в финал равенство у '+tied.length+' игроков.':''):
+cutoff?(tied.includes(sorted[0])?'За два места':'За второе место')+' в финале нужен тай-брейк 3+2. Участники — '+tied.map(label).join(', ')+'.':
+'В финал вышли '+sorted.slice(0,2).map(label).join(' и ')+'.';
+return {sorted,cutoff};}
+draw()
+</script></html>
+
+
+
+
+
+
+
+
